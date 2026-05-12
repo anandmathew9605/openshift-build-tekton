@@ -1,0 +1,45 @@
+# ── BuildConfig: Docker strategy ───────────────────────────────────────────────
+# Docker strategy reads the Dockerfile from the repo root and runs the build
+# inside the cluster — equivalent to running `docker build .` locally,
+# but OpenShift does it in a builder pod.
+apiVersion: build.openshift.io/v1
+kind: BuildConfig
+metadata:
+  name: hello-openshift-docker
+  namespace: build-lab
+  labels:
+    app: hello-openshift
+    strategy: docker
+spec:
+  source:
+    type: Git
+    git:
+      uri: https://github.com/anandmathew9605/openshift-build-tekton.git
+      ref: main
+    # OpenShift will look for 'Dockerfile' in the repo root
+
+  strategy:
+    type: Docker                      # <── this selects Docker strategy
+    dockerStrategy:
+      dockerfilePath: Dockerfile      # path relative to repo root
+      # buildArgs are injected as Docker ARG / ENV at build time
+      env:
+        - name: BUILD_STRATEGY
+          value: "docker"
+        - name: APP_VERSION
+          value: "1.0.0"
+
+  output:
+    to:
+      kind: ImageStreamTag
+      name: hello-openshift:docker    # pushes to :docker tag
+
+  triggers:
+    - type: ConfigChange
+    # No ImageChange trigger here — the FROM image in the Dockerfile
+    # is pulled from an external registry (registry.access.redhat.com),
+    # not an ImageStream, so OpenShift can't watch it for changes.
+
+  successfulBuildsHistoryLimit: 3
+  failedBuildsHistoryLimit: 3
+  runPolicy: Serial

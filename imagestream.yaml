@@ -1,0 +1,16 @@
+# ── ImageStream ────────────────────────────────────────────────────────────────
+# Must exist BEFORE any BuildConfig tries to push into it.
+# Both build strategies share the same ImageStream — they just push to
+# different tags (:s2i and :docker) so you can compare them side by side.
+apiVersion: image.openshift.io/v1
+kind: ImageStream
+metadata:
+  name: hello-openshift
+  namespace: build-lab
+  labels:
+    app: hello-openshift
+spec:
+  lookupPolicy:
+    # When true, Deployments in this namespace can reference the image
+    # by its short name (hello-openshift:latest) without the full registry URL
+    local: true

@@ -1,0 +1,48 @@
+# ── BuildConfig: S2I strategy ──────────────────────────────────────────────────
+# S2I (Source-to-Image) does NOT use the Dockerfile.
+# The builder image (python:3.11-ubi9) contains an "assemble" script that:
+#   1. Finds requirements.txt  → runs pip install
+#   2. Finds app.py            → sets it as the entrypoint
+# You get a production image with zero Dockerfile maintenance.
+apiVersion: build.openshift.io/v1
+kind: BuildConfig
+metadata:
+  name: hello-openshift-s2i
+  namespace: build-lab
+  labels:
+    app: hello-openshift
+    strategy: s2i
+spec:
+  source:
+    type: Git
+    git:
+      uri: https://github.com/anandmathew9605/openshift-build-tekton.git
+      ref: main
+    # S2I will look for requirements.txt and app.py in the repo root
+
+  strategy:
+    type: Source                      # <── this selects S2I
+    sourceStrategy:
+      from:
+        kind: ImageStreamTag
+        namespace: openshift
+        name: python:3.11-ubi9        # Red Hat UBI9 Python builder image
+      env:
+        - name: BUILD_STRATEGY
+          value: "s2i"
+        - name: APP_VERSION
+          value: "1.0.0"
+
+  output:
+    to:
+      kind: ImageStreamTag
+      name: hello-openshift:s2i       # pushes to :s2i tag
+
+  triggers:
+    - type: ConfigChange              # rebuild when this BC is updated
+    - type: ImageChange               # rebuild when python:3.11-ubi9 updates
+
+  # Keep last 3 builds (successful and failed) for history/debugging
+  successfulBuildsHistoryLimit: 3
+  failedBuildsHistoryLimit: 3
+  runPolicy: Serial
